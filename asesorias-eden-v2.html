@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asesorías Eden — Prototipo Interactivo v2</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --g: #1A6B47;
+    --gl: #E8F5EE;
+    --ga: #F0B429;
+    --gd: #0D2B1E;
+    --gg: #6B7280;
+    --gb: #D1E8DA;
+    --gr: #E05252;
+    --gw: #FAFCFB;
+    --sbg: #F4F7F5;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family:'DM Sans',sans-serif;
+    background:#0D2B1E;
+    min-height:100vh;
+    display:flex; flex-direction:column; align-items:center;
+    padding:20px 16px 40px;
+  }
+
+  /* ── PAGE HEADER ── */
+  .ph { text-align:center; margin-bottom:16px; }
+  .ph h1 { font-family:'DM Serif Display',serif; font-size:1.8rem; color:var(--ga); letter-spacing:-1px; }
+  .ph p { color:#8BB89E; font-size:0.8rem; margin-top:3px; }
+
+  /* ── SCREEN MAP ── */
+  .smap { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; margin-bottom:14px; max-width:480px; }
+  .smb {
+    font-size:8.5px; font-weight:700; letter-spacing:1px; text-transform:uppercase;
+    background:#1E3D2B; color:#8BB89E; border:1.5px solid #4A7B5E;
+    border-radius:7px; padding:4px 9px; cursor:pointer; transition:all .15s; white-space:nowrap;
+  }
+  .smb:hover { background:var(--g); color:white; border-color:var(--g); }
+  .smb.cur { background:var(--ga); color:var(--gd); border-color:var(--ga); }
+
+  .hint { background:#1E3D2B; border-radius:10px; padding:8px 14px; margin-bottom:14px;
+    font-size:10px; color:#8BB89E; text-align:center; max-width:320px; }
+  .hint strong { color:var(--ga); }
+
+  /* ── PHONE ── */
+  .phone {
+    width:320px; height:630px;
+    background:var(--gw); border-radius:44px; overflow:hidden;
+    box-shadow:0 24px 80px rgba(0,0,0,.6), 0 0 0 9px #1E3D2B;
+    position:relative; display:flex; flex-direction:column;
+  }
+  .phone::before {
+    content:''; position:absolute; top:13px; left:50%; transform:translateX(-50%);
+    width:76px; height:5px; background:#C8DDD2; border-radius:999px; z-index:100;
+  }
+
+  /* ── SCREEN ── */
+  .screen {
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    background:var(--sbg); overflow:hidden; padding-top:30px;
+    opacity:0; pointer-events:none; transform:translateX(28px);
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .screen.active { opacity:1; pointer-events:all; transform:translateX(0); }
+  .screen.out { transform:translateX(-28px); }
+
+  /* ── ATOMS ── */
+  .sbar { height:27px; background:var(--gd); display:flex; align-items:center;
+    justify-content:space-between; padding:0 16px; flex-shrink:0; }
+  .sbar span { font-size:9.5px; color:#8BB89E; font-weight:500; }
+
+  .bnav { height:58px; background:white; border-top:1px solid var(--gb);
+    display:flex; align-items:center; justify-content:space-around;
+    flex-shrink:0; padding-bottom:4px; }
+  .ni { display:flex; flex-direction:column; align-items:center; gap:2px;
+    font-size:9px; color:var(--gg); font-weight:500; cursor:pointer;
+    padding:4px 10px; border-radius:9px; transition:background .12s; }
+  .ni:hover { background:var(--gl); }
+  .ni.active { color:var(--g); }
+  .nicon { font-size:17px; }
+
+  .sc { flex:1; overflow-y:auto; overflow-x:hidden; }
+  .sc::-webkit-scrollbar { width:2px; }
+  .sc::-webkit-scrollbar-thumb { background:var(--gb); border-radius:2px; }
+
+  .abar { background:white; padding:14px 16px 11px; border-bottom:1px solid var(--gb); flex-shrink:0; }
+  .abar-top { display:flex; align-items:center; justify-content:space-between; }
+  .atitle { font-family:'DM Serif Display',serif; font-size:1.05rem; color:var(--g); }
+  .asub { font-size:9.5px; color:var(--gg); margin-top:2px; }
+  .avsm { width:30px; height:30px; border-radius:50%; background:var(--gl);
+    display:flex; align-items:center; justify-content:center; font-size:13px;
+    border:2px solid var(--gb); cursor:pointer; transition:transform .15s; }
+  .avsm:hover { transform:scale(1.1); }
+
+  /* Search */
+  .searchbar {
+    background:var(--gl); border-radius:12px; padding:9px 13px;
+    display:flex; align-items:center; gap:8px; margin:9px 16px 0;
+    font-size:11.5px; color:var(--gg);
+  }
+  .searchbar input {
+    border:none; background:transparent; font-family:'DM Sans',sans-serif;
+    font-size:11.5px; color:var(--gd); outline:none; flex:1; min-width:0;
+  }
+  .searchbar input::placeholder { color:#9BBDAA; }
+
+  /* Chips */
+  .chips { display:flex; gap:7px; padding:9px 16px; overflow-x:auto; flex-shrink:0; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chip { background:white; border:1px solid var(--gb); border-radius:999px;
+    padding:4px 11px; font-size:9.5px; white-space:nowrap; color:var(--gd);
+    font-weight:500; cursor:pointer; transition:all .13s; flex-shrink:0; }
+  .chip:hover { border-color:var(--g); color:var(--g); }
+  .chip.active { background:var(--g); border-color:var(--g); color:white; }
+
+  /* Tutor row */
+  .tr {
+    display:flex; gap:11px; align-items:center; background:white;
+    margin:0 13px 9px; padding:11px; border-radius:13px;
+    box-shadow:0 2px 7px rgba(26,107,71,.06); cursor:pointer;
+    transition:transform .14s, box-shadow .14s;
+  }
+  .tr:hover { transform:translateY(-2px); box-shadow:0 6px 18px rgba(26,107,71,.12); }
+  .tav { width:44px; height:44px; border-radius:50%; background:var(--gl);
+    display:flex; align-items:center; justify-content:center; font-size:19px;
+    flex-shrink:0; border:2px solid var(--gb); }
+  .tin { flex:1; min-width:0; }
+  .tnm { font-size:11.5px; font-weight:600; color:var(--gd); }
+  .tca { font-size:9.5px; color:var(--gg); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tme { display:flex; align-items:center; gap:5px; margin-top:3px; }
+  .stars { font-size:9.5px; color:var(--ga); }
+  .rtext { font-size:9.5px; color:var(--gg); }
+  .badge { font-size:8.5px; font-weight:600; background:var(--gl); color:var(--g); padding:2px 7px; border-radius:999px; }
+  .bdg-busy { background:#FFF3CD; color:#856404; }
+  .heart { font-size:15px; cursor:pointer; transition:transform .15s; flex-shrink:0; }
+  .heart:hover { transform:scale(1.3); }
+
+  /* Buttons */
+  .bp { background:var(--g); color:white; border:none; border-radius:11px; padding:12px 0;
+    width:100%; font-family:'DM Sans',sans-serif; font-size:12.5px; font-weight:600;
+    cursor:pointer; transition:opacity .14s, transform .1s; }
+  .bp:hover { opacity:.9; transform:scale(.99); }
+  .bs { background:var(--gl); color:var(--g); border:1.5px solid var(--gb); border-radius:11px;
+    padding:12px 0; width:100%; font-family:'DM Sans',sans-serif; font-size:12.5px;
+    font-weight:600; cursor:pointer; transition:opacity .14s; }
+  .bs:hover { opacity:.85; }
+  .bo { background:transparent; color:var(--g); border:1.5px solid var(--g); border-radius:11px;
+    padding:9px 0; width:100%; font-family:'DM Sans',sans-serif; font-size:11.5px;
+    font-weight:600; cursor:pointer; transition:background .13s; }
+  .bo:hover { background:var(--gl); }
+  .ba { background:var(--ga); color:var(--gd); border:none; border-radius:11px; padding:12px 0;
+    width:100%; font-family:'DM Sans',sans-serif; font-size:12.5px; font-weight:700;
+    cursor:pointer; transition:opacity .14s; }
+  .ba:hover { opacity:.9; }
+
+  /* Inputs */
+  .ig { margin-bottom:11px; }
+  .il { font-size:9.5px; font-weight:600; color:var(--gd); margin-bottom:4px;
+    text-transform:uppercase; letter-spacing:.5px; display:block; }
+  .if { width:100%; border:1.5px solid var(--gb); border-radius:9px; padding:10px 12px;
+    font-family:'DM Sans',sans-serif; font-size:11.5px; color:var(--gd);
+    background:white; outline:none; }
+  .if::placeholder { color:#B0C4BA; }
+  .if:focus { border-color:var(--g); }
+  .ta { width:100%; border:1.5px solid var(--gb); border-radius:9px; padding:10px 12px;
+    font-family:'DM Sans',sans-serif; font-size:11.5px; color:var(--gd);
+    background:white; outline:none; resize:none; height:90px; }
+  .ta:focus { border-color:var(--g); }
+
+  .lt { color:var(--g); font-size:10.5px; font-weight:600; text-align:center; margin-top:10px; cursor:pointer; }
+  .lt:hover { text-decoration:underline; }
+  .lm { color:var(--gg); font-size:10.5px; text-align:center; margin-top:7px; }
+  .lm span { color:var(--g); font-weight:600; cursor:pointer; }
+  .lm span:hover { text-decoration:underline; }
+
+  .alogo { text-align:center; padding:26px 16px 18px; background:var(--gd); flex-shrink:0; }
+  .alot { font-family:'DM Serif Display',serif; font-size:1.7rem; color:white; }
+  .alot span { color:var(--ga); }
+  .alos { font-size:9.5px; color:#8BB89E; margin-top:2px; }
+  .abod { flex:1; background:white; border-radius:18px 18px 0 0; padding:22px 18px; overflow-y:auto; }
+
+  .stit { font-size:10.5px; font-weight:700; color:var(--gd); text-transform:uppercase;
+    letter-spacing:1px; padding:13px 16px 7px; }
+
+  .phero { background:linear-gradient(180deg,var(--gd) 0%,var(--g) 100%);
+    padding:26px 18px 18px; display:flex; flex-direction:column; align-items:center;
+    gap:7px; flex-shrink:0; }
+  .pav { width:62px; height:62px; border-radius:50%; background:var(--gl);
+    display:flex; align-items:center; justify-content:center; font-size:26px;
+    border:3px solid var(--ga); }
+  .pnm { font-family:'DM Serif Display',serif; font-size:1.05rem; color:white; }
+  .pprog { font-size:9.5px; color:rgba(255,255,255,.7); }
+
+  .ir { display:flex; align-items:center; justify-content:space-between;
+    padding:11px 16px; border-bottom:1px solid var(--gb); background:white; }
+  .irl { font-size:10.5px; color:var(--gg); }
+  .irv { font-size:11.5px; font-weight:500; color:var(--gd); }
+
+  .tag { display:inline-block; background:var(--gl); color:var(--g); border-radius:999px;
+    padding:3px 9px; font-size:8.5px; font-weight:600; margin-right:3px; margin-top:3px; }
+
+  .ci { display:flex; align-items:center; justify-content:space-between;
+    padding:12px 16px; border-bottom:1px solid var(--gb); background:white;
+    cursor:pointer; transition:background .13s; }
+  .ci:hover { background:var(--gl); }
+  .cl { display:flex; align-items:center; gap:11px; }
+  .cico { font-size:15px; }
+  .clbl { font-size:11.5px; color:var(--gd); font-weight:500; }
+  .carr { font-size:13px; color:#B0C4BA; }
+
+  .rcard { background:white; border-radius:13px; margin:0 13px 9px; padding:13px;
+    box-shadow:0 2px 7px rgba(26,107,71,.06); }
+  .rh { display:flex; align-items:center; gap:9px; margin-bottom:5px; }
+  .rav { width:30px; height:30px; border-radius:50%; background:var(--gl);
+    display:flex; align-items:center; justify-content:center; font-size:13px; }
+  .rnm { font-size:10.5px; font-weight:600; color:var(--gd); }
+  .rst { font-size:8.5px; color:var(--ga); margin-top:1px; }
+  .rtx { font-size:9.5px; color:var(--gg); line-height:1.5; }
+
+  /* Historial card */
+  .hc { background:white; border-radius:13px; margin:0 13px 9px; padding:13px;
+    box-shadow:0 2px 7px rgba(26,107,71,.06); display:flex; gap:10px; align-items:center;
+    cursor:pointer; transition:transform .14s; }
+  .hc:hover { transform:translateY(-1px); }
+  .hav { width:38px; height:38px; border-radius:50%; background:var(--gl);
+    display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; }
+  .hin { flex:1; }
+  .hnm { font-size:10.5px; font-weight:600; color:var(--gd); }
+  .hdt { font-size:9.5px; color:var(--gg); margin-top:1px; }
+  .hst { font-size:8.5px; font-weight:600; color:var(--g); background:var(--gl);
+    padding:2px 7px; border-radius:999px; margin-top:3px; display:inline-block; }
+
+  /* QA */
+  .qab { background:var(--gl); border-radius:11px; padding:9px 13px; margin-bottom:9px; }
+  .qaq { font-size:10.5px; font-weight:600; color:var(--gd); margin-bottom:2px; }
+  .qaa { font-size:9.5px; color:var(--gg); }
+
+  /* Horario */
+  .hi { display:flex; align-items:center; justify-content:space-between; background:white;
+    border-radius:9px; padding:9px 13px; margin-bottom:7px;
+    cursor:pointer; transition:border .13s; border:1.5px solid transparent; }
+  .hi:hover { border-color:var(--g); }
+  .hi.sel { border-color:var(--g); background:var(--gl); }
+  .hid { font-size:10.5px; font-weight:600; color:var(--gd); }
+  .hit { font-size:9.5px; color:var(--gg); }
+  .hsel { width:17px; height:17px; border-radius:50%; border:2px solid var(--g);
+    background:var(--g); display:flex; align-items:center; justify-content:center;
+    color:white; font-size:9.5px; }
+  .hsel.empty { background:transparent; }
+
+  /* Success */
+  .succ { flex:1; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; padding:22px; text-align:center; gap:13px; background:white; }
+  .sico { width:68px; height:68px; border-radius:50%; background:var(--gl);
+    display:flex; align-items:center; justify-content:center; font-size:34px;
+    border:3px solid var(--g); }
+  .stitle { font-family:'DM Serif Display',serif; font-size:1.25rem; color:var(--gd); }
+  .ssub { font-size:10.5px; color:var(--gg); line-height:1.5; }
+
+  /* Or sep */
+  .ors { display:flex; align-items:center; gap:9px; margin:10px 0; }
+  .ors::before, .ors::after { content:''; flex:1; height:1px; background:var(--gb); }
+  .ors span { font-size:9.5px; color:var(--gg); white-space:nowrap; }
+
+  /* Code boxes */
+  .cbs { display:flex; gap:5px; justify-content:center; margin:10px 0; }
+  .cb { width:34px; height:40px; border:2px solid var(--gb); border-radius:7px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:17px; font-weight:700; color:var(--gd); background:var(--gl); }
+  .cb.active { border-color:var(--g); }
+
+  .back { font-size:9.5px; color:var(--g); font-weight:600; cursor:pointer; display:flex; align-items:center; gap:3px; }
+  .back:hover { text-decoration:underline; }
+
+  /* Empty state */
+  .empty-state { text-align:center; padding:36px 20px; }
+  .empty-state .eico { font-size:36px; margin-bottom:10px; }
+  .empty-state p { font-size:11px; color:var(--gg); line-height:1.5; }
+
+  /* Notif toast */
+  .toast { position:absolute; bottom:70px; left:50%; transform:translateX(-50%) translateY(60px);
+    background:var(--gd); color:white; font-size:10.5px; padding:8px 16px;
+    border-radius:999px; z-index:999; opacity:0; transition:all .25s;
+    white-space:nowrap; border:1px solid var(--g); pointer-events:none; }
+  .toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+
+  /* History detail screen */
+  .det-hero { background:linear-gradient(135deg,var(--gd),var(--g)); padding:20px 16px 14px; flex-shrink:0; }
+
+  /* Tutor detail rating bar */
+  .rbar-row { display:flex; align-items:center; gap:5px; margin-bottom:3px; }
+  .rbar-fill { height:4px; background:var(--ga); border-radius:999px; }
+  .rbar-bg { flex:1; height:4px; background:var(--gl); border-radius:999px; overflow:hidden; }
+
+  /* Profile stats */
+  .pstats { display:flex; gap:0; border-top:1px solid rgba(255,255,255,.15); margin-top:10px; padding-top:10px; width:100%; }
+  .pstat { flex:1; text-align:center; }
+  .pstat-val { font-size:1.1rem; font-weight:700; color:white; font-family:'DM Serif Display',serif; }
+  .pstat-lbl { font-size:8.5px; color:rgba(255,255,255,.6); }
+
+  /* Toggle switch */
+  .toggle { width:34px; height:19px; border-radius:999px; position:relative; cursor:pointer; transition:background .2s; }
+  .toggle.on { background:var(--g); }
+  .toggle.off { background:var(--gb); }
+  .toggle-dot { position:absolute; top:2px; width:15px; height:15px; background:white; border-radius:50%; transition:left .2s; }
+  .toggle.on .toggle-dot { left:17px; }
+  .toggle.off .toggle-dot { left:2px; }
+
+  /* Select field */
+  .isel { width:100%; border:1.5px solid var(--gb); border-radius:9px; padding:10px 12px;
+    font-family:'DM Sans',sans-serif; font-size:11.5px; color:var(--gd);
+    background:white; outline:none; appearance:none; }
+  .isel:focus { border-color:var(--g); }
+
+  /* Stars-lg */
+  .sllg { font-size:18px; color:var(--ga); letter-spacing:2px; }
+</style>
+</head>
+<body>
+
+<div class="ph">
+  <h1>Asesorías Eden</h1>
+  <p>Prototipo Interactivo v2 · Búsqueda · Filtros · Historial · Edición de perfil</p>
+</div>
+
+<div class="smap" id="screenMap">
+  <button class="smb cur" onclick="go('s001')" data-s="s001">UI-001 Login</button>
+  <button class="smb" onclick="go('s002')" data-s="s002">UI-002 Registro</button>
+  <button class="smb" onclick="go('s003')" data-s="s003">UI-003 Contraseña</button>
+  <button class="smb" onclick="go('s004')" data-s="s004">UI-004 Inicio</button>
+  <button class="smb" onclick="go('s005')" data-s="s005">UI-005 Perfil</button>
+  <button class="smb" onclick="go('s006')" data-s="s006">UI-006 Config.</button>
+  <button class="smb" onclick="go('s007')" data-s="s007">UI-007 Tutor</button>
+  <button class="smb" onclick="go('s008')" data-s="s008">UI-008 Preguntar</button>
+  <button class="smb" onclick="go('s009')" data-s="s009">UI-009 Reseñas</button>
+  <button class="smb" onclick="go('s010')" data-s="s010">UI-010 Historial</button>
+  <button class="smb" onclick="go('s011')" data-s="s011">UI-011 Favoritos</button>
+  <button class="smb" onclick="go('s012')" data-s="s012">UI-012 Contratar</button>
+  <button class="smb" onclick="go('s013')" data-s="s013">UI-013 Confirmado</button>
+  <button class="smb" onclick="go('s014')" data-s="s014">UI-014 Editar perfil</button>
+  <button class="smb" onclick="go('s015')" data-s="s015">UI-015 Det. historial</button>
+</div>
+
+<div class="hint">Toca tutores, botones y links · <strong>Búsqueda y filtros son funcionales</strong></div>
+
+<!-- ══════ PHONE ══════ -->
+<div class="phone" id="phone">
+  <div class="toast" id="toast"></div>
+
+  <!-- ── UI-001 LOGIN ── -->
+  <div class="screen active" id="s001">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="alogo">
+      <div class="alot">Asesorías <span>Eden</span></div>
+      <div class="alos">Busca tu próximo tutor</div>
+    </div>
+    <div class="abod">
+      <div style="font-family:'DM Serif Display',serif;font-size:1.25rem;color:var(--gd);margin-bottom:3px;">Bienvenido</div>
+      <div style="font-size:10.5px;color:var(--gg);margin-bottom:18px;">Inicia sesión para continuar</div>
+      <div class="ig"><label class="il">Correo electrónico</label><input class="if" placeholder="correo@ejemplo.com" /></div>
+      <div class="ig"><label class="il">Contraseña</label><input class="if" type="password" placeholder="••••••••" /></div>
+      <div class="lt" style="text-align:right;margin-bottom:12px;margin-top:-4px;" onclick="go('s003')">¿Olvidaste tu contraseña?</div>
+      <button class="bp" onclick="go('s004')">Iniciar sesión</button>
+      <div class="ors"><span>o</span></div>
+      <div class="lm">¿No tienes cuenta? <span onclick="go('s002')">Crear cuenta</span></div>
+    </div>
+  </div>
+
+  <!-- ── UI-002 REGISTRO ── -->
+  <div class="screen" id="s002">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="alogo"><div class="alot">Asesorías <span>Eden</span></div><div class="alos">Crea tu cuenta gratis</div></div>
+    <div class="abod">
+      <div style="font-family:'DM Serif Display',serif;font-size:1.25rem;color:var(--gd);margin-bottom:3px;">Crear cuenta</div>
+      <div style="font-size:10.5px;color:var(--gg);margin-bottom:14px;">Completa tus datos para registrarte</div>
+      <div class="ig"><label class="il">Nombre</label><input class="if" placeholder="Tu nombre" /></div>
+      <div class="ig"><label class="il">Apellido</label><input class="if" placeholder="Tu apellido" /></div>
+      <div class="ig"><label class="il">Correo electrónico</label><input class="if" placeholder="correo@ejemplo.com" /></div>
+      <div class="ig"><label class="il">Contraseña</label><input class="if" type="password" placeholder="••••••••" /></div>
+      <button class="bp" onclick="go('s004')">Crear cuenta</button>
+      <div class="lm" style="margin-top:9px;">¿Ya tienes cuenta? <span onclick="go('s001')">Iniciar sesión</span></div>
+    </div>
+  </div>
+
+  <!-- ── UI-003 RECUPERAR ── -->
+  <div class="screen" id="s003">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="alogo"><div class="alot">Asesorías <span>Eden</span></div><div class="alos">Recupera tu acceso</div></div>
+    <div class="abod">
+      <div style="font-family:'DM Serif Display',serif;font-size:1.25rem;color:var(--gd);margin-bottom:3px;">Olvidé mi contraseña</div>
+      <div style="font-size:10.5px;color:var(--gg);margin-bottom:16px;">Ingresa tu correo para recibir el código</div>
+      <div class="ig"><label class="il">Correo electrónico</label><input class="if" placeholder="correo@ejemplo.com" /></div>
+      <button class="bs" style="margin-bottom:14px;">Enviar código</button>
+      <div class="il" style="text-align:center;margin-bottom:7px;">Código de verificación</div>
+      <div class="cbs">
+        <div class="cb active">3</div><div class="cb active">7</div>
+        <div class="cb">_</div><div class="cb">_</div><div class="cb">_</div>
+      </div>
+      <div class="ig" style="margin-top:10px;"><label class="il">Nueva contraseña</label><input class="if" type="password" placeholder="••••••••" /></div>
+      <div class="ig"><label class="il">Confirmar contraseña</label><input class="if" type="password" placeholder="••••••••" /></div>
+      <button class="bp" onclick="go('s001')">Cambiar contraseña</button>
+      <div class="lm" style="margin-top:9px;">¿Recuerdas tu contraseña? <span onclick="go('s001')">Inicia sesión</span></div>
+    </div>
+  </div>
+
+  <!-- ── UI-004 INICIO ── -->
+  <div class="screen" id="s004">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="abar">
+      <div class="abar-top">
+        <div><div class="atitle">Asesorías Eden</div><div class="asub">Busca tu próximo tutor</div></div>
+        <div class="avsm" onclick="go('s005')">👤</div>
+      </div>
+      <div class="searchbar">
+        <span>🔍</span>
+        <input id="searchInput" placeholder="Buscar tutor o materia..." oninput="filterTutors()" />
+        <span id="searchClear" style="cursor:pointer;display:none;color:var(--gg);" onclick="clearSearch()">✕</span>
+      </div>
+    </div>
+    <div class="chips" id="catChips">
+      <div class="chip active" onclick="setCategory('Todos',this)">Todos</div>
+      <div class="chip" onclick="setCategory('Programación',this)">Programación</div>
+      <div class="chip" onclick="setCategory('Matemáticas',this)">Matemáticas</div>
+      <div class="chip" onclick="setCategory('Ciencias',this)">Ciencias</div>
+      <div class="chip" onclick="setCategory('Idiomas',this)">Idiomas</div>
+      <div class="chip" onclick="setCategory('Ingeniería',this)">Ingeniería</div>
+      <div class="chip" onclick="setCategory('Arte',this)">Arte</div>
+    </div>
+    <div class="sc" id="tutorList"><!-- rendered by JS --></div>
+    <div class="bnav">
+      <div class="ni active" onclick="go('s004')"><div class="nicon">🏠</div>Inicio</div>
+      <div class="ni" onclick="go('s010')"><div class="nicon">🕐</div>Historial</div>
+      <div class="ni" onclick="go('s011')"><div class="nicon">❤️</div>Favoritos</div>
+      <div class="ni" onclick="go('s005')"><div class="nicon">👤</div>Perfil</div>
+    </div>
+  </div>
+
+  <!-- ── UI-005 PERFIL ── -->
+  <div class="screen" id="s005">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="phero">
+      <div class="pav" id="profAvatar">👤</div>
+      <div class="pnm" id="profName">María Pérez</div>
+      <div class="pprog" id="profProg">Ingeniería de Sistemas</div>
+      <div style="font-size:9px;color:rgba(255,255,255,.45);margin-top:1px;">ID: 1091234567</div>
+      <div class="pstats">
+        <div class="pstat"><div class="pstat-val">4</div><div class="pstat-lbl">Asesorías</div></div>
+        <div class="pstat"><div class="pstat-val">2</div><div class="pstat-lbl">Favoritos</div></div>
+        <div class="pstat"><div class="pstat-val">3</div><div class="pstat-lbl">Reseñas</div></div>
+      </div>
+    </div>
+    <div class="sc" style="background:var(--sbg);">
+      <div style="height:7px;"></div>
+      <div class="ir"><span class="irl">Nombre</span><span class="irv" id="pNombre">María Pérez</span></div>
+      <div class="ir"><span class="irl">Identificación</span><span class="irv">1091234567</span></div>
+      <div class="ir"><span class="irl">Carrera</span><span class="irv" id="pCarrera">Ing. de Sistemas</span></div>
+      <div class="ir"><span class="irl">Programa</span><span class="irv" id="pPrograma">Pregrado</span></div>
+      <div class="ir"><span class="irl">Correo</span><span class="irv" style="font-size:10.5px;" id="pCorreo">mperez@uniquindio.edu.co</span></div>
+      <div style="height:7px;"></div>
+      <div style="padding:13px;">
+        <button class="bo" onclick="go('s014')">✏️ &nbsp;Editar perfil</button>
+        <button class="bo" style="margin-top:8px;" onclick="go('s006')">⚙️ &nbsp;Configuración</button>
+        <button class="bs" style="margin-top:8px;color:var(--gr);border-color:var(--gr);background:transparent;" onclick="go('s001')">Cerrar sesión</button>
+      </div>
+    </div>
+    <div class="bnav">
+      <div class="ni" onclick="go('s004')"><div class="nicon">🏠</div>Inicio</div>
+      <div class="ni" onclick="go('s010')"><div class="nicon">🕐</div>Historial</div>
+      <div class="ni" onclick="go('s011')"><div class="nicon">❤️</div>Favoritos</div>
+      <div class="ni active" onclick="go('s005')"><div class="nicon">👤</div>Perfil</div>
+    </div>
+  </div>
+
+  <!-- ── UI-006 CONFIG ── -->
+  <div class="screen" id="s006">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="abar"><div class="abar-top"><span class="back" onclick="go('s005')">← Perfil</span><div class="atitle">Configuración</div><div style="width:30px;"></div></div></div>
+    <div class="sc" style="background:var(--sbg);">
+      <div style="height:7px;"></div>
+      <div class="stit" style="padding:11px 16px 5px;font-size:9px;">Cuenta</div>
+      <div class="ci" onclick="go('s014')"><div class="cl"><span class="cico">✏️</span><span class="clbl">Editar perfil</span></div><span class="carr">›</span></div>
+      <div class="ci"><div class="cl"><span class="cico">🔒</span><span class="clbl">Cambiar contraseña</span></div><span class="carr">›</span></div>
+      <div class="ci"><div class="cl"><span class="cico">📧</span><span class="clbl">Correo de contacto</span></div><span class="carr">›</span></div>
+      <div style="height:7px;"></div>
+      <div class="stit" style="padding:11px 16px 5px;font-size:9px;">Notificaciones</div>
+      <div class="ci" onclick="toggleSwitch('sw1')">
+        <div class="cl"><span class="cico">🔔</span><span class="clbl">Notificaciones push</span></div>
+        <div class="toggle on" id="sw1"><div class="toggle-dot"></div></div>
+      </div>
+      <div class="ci" onclick="toggleSwitch('sw2')">
+        <div class="cl"><span class="cico">📨</span><span class="clbl">Notificaciones email</span></div>
+        <div class="toggle off" id="sw2"><div class="toggle-dot"></div></div>
+      </div>
+      <div style="height:7px;"></div>
+      <div class="stit" style="padding:11px 16px 5px;font-size:9px;">Soporte</div>
+      <div class="ci"><div class="cl"><span class="cico">❓</span><span class="clbl">Ayuda y soporte</span></div><span class="carr">›</span></div>
+      <div class="ci"><div class="cl"><span class="cico">📄</span><span class="clbl">Términos y condiciones</span></div><span class="carr">›</span></div>
+      <div style="height:7px;"></div>
+      <div style="padding:13px;"><button class="bs" style="color:var(--gr);border-color:var(--gr);background:transparent;" onclick="go('s001')">Cerrar sesión</button></div>
+    </div>
+  </div>
+
+  <!-- ── UI-007 INFO TUTOR ── -->
+  <div class="screen" id="s007">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="sc" style="background:white;">
+      <div id="tutorHero" style="background:linear-gradient(180deg,var(--gd) 0%,var(--g) 100%);padding:34px 18px 16px;text-align:center;position:relative;">
+        <span class="back" style="position:absolute;top:9px;left:13px;color:rgba(255,255,255,.7);" onclick="go('s004')">← Volver</span>
+        <div id="thFav" style="position:absolute;top:9px;right:13px;font-size:16px;cursor:pointer;" onclick="toggleFavTutor()">♡</div>
+        <div style="width:62px;height:62px;border-radius:50%;background:var(--gl);margin:0 auto 7px;display:flex;align-items:center;justify-content:center;font-size:28px;border:3px solid var(--ga);" id="thEmoji">👩‍🏫</div>
+        <div style="font-family:'DM Serif Display',serif;font-size:1.05rem;color:white;" id="thName">Laura Gómez Ríos</div>
+        <div style="font-size:9.5px;color:rgba(255,255,255,.7);margin-top:1px;" id="thCareer">Ingeniería de Sistemas</div>
+        <div style="margin-top:5px;"><span style="font-size:13px;color:var(--ga);" id="thStars">★★★★★</span> <span style="font-size:9.5px;color:rgba(255,255,255,.7);" id="thRating">4.9 · 34 reseñas</span></div>
+        <div style="margin-top:5px;"><span style="font-size:11px;color:var(--ga);font-weight:700;" id="thPrice">$25.000</span><span style="font-size:9px;color:rgba(255,255,255,.6);">/hora</span></div>
+      </div>
+      <div style="padding:14px 16px;">
+        <div style="font-size:10.5px;font-weight:700;color:var(--gd);margin-bottom:5px;text-transform:uppercase;letter-spacing:1px;">Materias</div>
+        <div id="thTags"></div>
+        <div style="font-size:10.5px;font-weight:700;color:var(--gd);margin:12px 0 5px;text-transform:uppercase;letter-spacing:1px;">Descripción</div>
+        <div style="font-size:10.5px;color:var(--gg);line-height:1.6;" id="thDesc">Tutora con más de 3 años de experiencia...</div>
+        <div style="font-size:10.5px;font-weight:700;color:var(--gd);margin:12px 0 5px;text-transform:uppercase;letter-spacing:1px;">Disponibilidad</div>
+        <div id="thAvail" style="font-size:10px;color:var(--gg);"></div>
+        <div style="font-size:10.5px;font-weight:700;color:var(--gd);margin:12px 0 5px;text-transform:uppercase;letter-spacing:1px;">Preguntas frecuentes</div>
+        <div class="qab"><div class="qaq">¿Cuál es el precio por sesión?</div><div class="qaa" id="thPriceQA">$25.000 COP por hora de tutoría.</div></div>
+        <div class="qab"><div class="qaq">¿Clases virtuales o presenciales?</div><div class="qaa">Ambas modalidades disponibles.</div></div>
+        <div style="height:8px;"></div>
+      </div>
+    </div>
+    <div style="padding:11px 13px;background:white;border-top:1px solid var(--gb);display:flex;gap:7px;flex-shrink:0;">
+      <button class="bo" style="font-size:10.5px;" onclick="go('s008')">💬 Preguntar</button>
+      <button class="bo" style="font-size:10.5px;" onclick="go('s009')">⭐ Reseñas</button>
+      <button class="ba" style="font-size:10.5px;font-weight:700;" onclick="go('s012')">Contratar</button>
+    </div>
+  </div>
+
+  <!-- ── UI-008 PREGUNTAR ── -->
+  <div class="screen" id="s008">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="abar"><div class="abar-top"><span class="back" onclick="go('s007')">← Info tutor</span><div class="atitle">Preguntar</div><div style="width:48px;"></div></div></div>
+    <div class="sc" style="padding:16px;">
+      <div style="background:var(--gl);border-radius:11px;padding:11px;display:flex;gap:9px;align-items:center;margin-bottom:16px;">
+        <div style="width:36px;height:36px;border-radius:50%;background:white;display:flex;align-items:center;justify-content:center;font-size:17px;" id="q8emoji">👩‍🏫</div>
+        <div><div style="font-size:10.5px;font-weight:600;color:var(--gd);" id="q8name">Laura Gómez Ríos</div><div style="font-size:9.5px;color:var(--gg);" id="q8career">Ing. de Sistemas</div></div>
+      </div>
+      <div class="ig"><label class="il">Tu pregunta</label><textarea class="ta" id="questionText" placeholder="Escribe tu pregunta aquí..."></textarea></div>
+      <div style="font-size:9.5px;color:var(--gg);margin-bottom:14px;">💡 Sé específico para obtener una mejor respuesta.</div>
+      <button class="bp" onclick="sendQuestion()">✉️ &nbsp;Enviar pregunta</button>
+      <div style="height:18px;"></div>
+      <div style="font-size:10.5px;font-weight:700;color:var(--gd);margin-bottom:9px;text-transform:uppercase;letter-spacing:1px;">Preguntas anteriores</div>
+      <div id="prevQuestions">
+        <div class="qab"><div class="qaq">¿Tienes disponibilidad los sábados?</div><div class="qaa">Sí, de 8am a 12pm los fines de semana.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── UI-009 RESEÑAS ── -->
+  <div class="screen" id="s009">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="abar"><div class="abar-top"><span class="back" onclick="go('s007')">← Info tutor</span><div class="atitle">Reseñas</div><div style="width:48px;"></div></div></div>
+    <div style="background:white;padding:13px 16px;border-bottom:1px solid var(--gb);display:flex;align-items:center;gap:14px;flex-shrink:0;">
+      <div style="text-align:center;"><div style="font-family:'DM Serif Display',serif;font-size:1.9rem;color:var(--gd);" id="r9score">4.9</div><div class="sllg" id="r9stars">★★★★★</div><div style="font-size:8.5px;color:var(--gg);margin-top:1px;" id="r9count">34 reseñas</div></div>
+      <div style="flex:1;" id="r9bars">
+        <div class="rbar-row"><span style="font-size:8.5px;color:var(--gg);width:11px;">5</span><div class="rbar-bg"><div class="rbar-fill" style="width:88%;"></div></div></div>
+        <div class="rbar-row"><span style="font-size:8.5px;color:var(--gg);width:11px;">4</span><div class="rbar-bg"><div class="rbar-fill" style="width:8%;"></div></div></div>
+        <div class="rbar-row"><span style="font-size:8.5px;color:var(--gg);width:11px;">3</span><div class="rbar-bg"><div class="rbar-fill" style="width:4%;"></div></div></div>
+        <div class="rbar-row"><span style="font-size:8.5px;color:var(--gg);width:11px;">1</span><div class="rbar-bg"><div class="rbar-fill" style="width:0%;"></div></div></div>
+      </div>
+    </div>
+    <div class="sc" style="padding-top:9px;" id="reviewsList">
+      <div class="rcard"><div class="rh"><div class="rav">🧑</div><div><div class="rnm">Andrés Mejía</div><div class="rst">★★★★★</div></div></div><div class="rtx">Excelente tutora, explica muy bien y es muy paciente. La recomiendo al 100%.</div></div>
+      <div class="rcard"><div class="rh"><div class="rav">👩</div><div><div class="rnm">Sara Londoño</div><div class="rst">★★★★★</div></div></div><div class="rtx">Gracias a Laura pude pasar Programación I. Muy buen material y muy organizada.</div></div>
+      <div class="rcard"><div class="rh"><div class="rav">👦</div><div><div class="rnm">David Ríos</div><div class="rst">★★★★☆</div></div></div><div class="rtx">Buenas clases, a veces se demora en responder pero el contenido es muy bueno.</div></div>
+    </div>
+    <div style="padding:11px 13px;background:white;border-top:1px solid var(--gb);flex-shrink:0;">
+      <button class="ba" onclick="showWriteReview()">⭐ Escribir reseña</button>
+    </div>
+  </div>
+
+  <!-- ── UI-010 HISTORIAL ── -->
+  <div class="screen" id="s010">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="abar">
+      <div class="abar-top">
+        <div><div class="atitle">Historial</div><div class="asub">Tus asesorías pasadas</div></div>
+        <div class="avsm" onclick="go('s005')">👤</div>
+      </div>
+      <div class="searchbar"><span>🔍</span><input id="histSearch" placeholder="Buscar en historial..." oninput="filterHistory()" /></div>
+    </div>
+    <div class="chips" id="histChips">
+      <div class="chip active" onclick="setHistFilter('Todas',this)">Todas</div>
+      <div class="chip" onclick="setHistFilter('Completada',this)">Completadas</div>
+      <div class="chip" onclick="setHistFilter('Cancelada',this)">Canceladas</div>
+      <div class="chip" onclick="setHistFilter('Pendiente',this)">Pendientes</div>
+    </div>
+    <div class="sc" id="histList"><!-- rendered by JS --></div>
+    <div class="bnav">
+      <div class="ni" onclick="go('s004')"><div class="nicon">🏠</div>Inicio</div>
+      <div class="ni active" onclick="go('s010')"><div class="nicon">🕐</div>Historial</div>
+      <div class="ni" onclick="go('s011')"><div class="nicon">❤️</div>Favoritos</div>
+      <div class="ni" onclick="go('s005')"><div class="nicon">👤</div>Perfil</div>
+    </div>
+  </div>
+
+  <!-- ── UI-011 FAVORITOS ── -->
+  <div class="screen" id="s011">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="abar">
+      <div class="abar-top">
+        <div><div class="atitle">Favoritos</div><div class="asub">Tus tutores guardados</div></div>
+        <div class="avsm" onclick="go('s005')">👤</div>
+      </div>
+    </div>
+    <div class="sc" id="favList"><!-- rendered by JS --></div>
+    <div class="bnav">
+      <div class="ni" onclick="go('s004')"><div class="nicon">🏠</div>Inicio</div>
+      <div class="ni" onclick="go('s010')"><div class="nicon">🕐</div>Historial</div>
+      <div class="ni active" onclick="go('s011')"><div class="nicon">❤️</div>Favoritos</div>
+      <div class="ni" onclick="go('s005')"><div class="nicon">👤</div>Perfil</div>
+    </div>
+  </div>
+
+  <!-- ── UI-012 CONTRATAR ── -->
+  <div class="screen" id="s012">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="abar"><div class="abar-top"><span class="back" onclick="go('s007')">← Info tutor</span><div class="atitle">Contratar</div><div style="width:48px;"></div></div></div>
+    <div style="background:var(--gl);padding:11px 16px;display:flex;gap:9px;align-items:center;border-bottom:1px solid var(--gb);flex-shrink:0;">
+      <div style="width:36px;height:36px;border-radius:50%;background:white;display:flex;align-items:center;justify-content:center;font-size:17px;" id="c12emoji">👩‍🏫</div>
+      <div><div style="font-size:10.5px;font-weight:600;color:var(--gd);" id="c12name">Laura Gómez Ríos</div><div style="font-size:9.5px;color:var(--gg);" id="c12price">Ing. de Sistemas · $25.000/hr</div></div>
+    </div>
+    <div class="sc" style="padding:13px 16px;">
+      <div style="font-size:10.5px;font-weight:700;color:var(--gd);margin-bottom:9px;text-transform:uppercase;letter-spacing:1px;">Selecciona un horario</div>
+      <div id="scheduleList"><!-- rendered by JS --></div>
+      <div style="margin-top:12px;padding:11px;background:var(--gl);border-radius:11px;">
+        <div style="font-size:10.5px;font-weight:700;color:var(--gd);margin-bottom:5px;">Resumen</div>
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--gg);margin-bottom:2px;"><span>Sesión</span><span id="sesLabel">—</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--gg);margin-bottom:2px;"><span>Duración</span><span>2 horas</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--gd);margin-top:5px;border-top:1px solid var(--gb);padding-top:5px;"><span>Total</span><span style="color:var(--g);" id="totalLabel">$50.000 COP</span></div>
+      </div>
+    </div>
+    <div style="padding:11px 13px;background:white;border-top:1px solid var(--gb);display:flex;gap:7px;flex-shrink:0;">
+      <button class="bo" style="font-size:10.5px;" onclick="go('s008')">💬 Preguntar</button>
+      <button class="ba" style="font-size:10.5px;font-weight:700;" id="confirmBtn" onclick="confirmBooking()">Confirmar</button>
+    </div>
+  </div>
+
+  <!-- ── UI-013 CONFIRMADO ── -->
+  <div class="screen" id="s013">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="succ">
+      <div class="sico">✅</div>
+      <div class="stitle">¡Servicio contratado!</div>
+      <div class="ssub" id="s13msg">Tu asesoría ha sido confirmada.</div>
+      <div style="background:var(--gl);border-radius:11px;padding:11px;width:100%;" id="s13detail"></div>
+      <button class="bp" style="width:100%;" onclick="go('s004')">🏠 &nbsp;Volver al inicio</button>
+      <div class="lt" onclick="go('s010')">Ver en historial</div>
+    </div>
+  </div>
+
+  <!-- ── UI-014 EDITAR PERFIL ── -->
+  <div class="screen" id="s014">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="abar"><div class="abar-top"><span class="back" onclick="go('s005')">← Perfil</span><div class="atitle">Editar perfil</div><div style="width:48px;"></div></div></div>
+    <div class="sc" style="padding:16px;">
+      <div style="text-align:center;margin-bottom:18px;">
+        <div style="width:62px;height:62px;border-radius:50%;background:var(--gl);display:flex;align-items:center;justify-content:center;font-size:26px;border:3px solid var(--ga);margin:0 auto 6px;" id="editAvatarPreview">👤</div>
+        <div style="font-size:10px;color:var(--g);font-weight:600;cursor:pointer;" onclick="cycleAvatar()">Cambiar foto →</div>
+      </div>
+      <div class="ig"><label class="il">Nombre completo</label><input class="if" id="editNombre" placeholder="Tu nombre" /></div>
+      <div class="ig"><label class="il">Correo electrónico</label><input class="if" id="editCorreo" placeholder="correo@ejemplo.com" type="email" /></div>
+      <div class="ig">
+        <label class="il">Carrera</label>
+        <select class="isel" id="editCarrera">
+          <option>Ing. de Sistemas</option>
+          <option>Ing. Civil</option>
+          <option>Ing. Industrial</option>
+          <option>Medicina</option>
+          <option>Derecho</option>
+          <option>Administración</option>
+          <option>Psicología</option>
+          <option>Contaduría</option>
+        </select>
+      </div>
+      <div class="ig">
+        <label class="il">Programa</label>
+        <select class="isel" id="editPrograma">
+          <option>Pregrado</option>
+          <option>Posgrado</option>
+          <option>Especialización</option>
+          <option>Maestría</option>
+        </select>
+      </div>
+      <div class="ig"><label class="il">Bio (opcional)</label><textarea class="ta" id="editBio" placeholder="Cuéntanos algo sobre ti..."></textarea></div>
+      <button class="bp" onclick="saveProfile()" style="margin-top:4px;">💾 &nbsp;Guardar cambios</button>
+      <button class="bs" onclick="go('s005')" style="margin-top:8px;">Cancelar</button>
+      <div style="height:16px;"></div>
+    </div>
+  </div>
+
+  <!-- ── UI-015 DETALLE HISTORIAL ── -->
+  <div class="screen" id="s015">
+    <div class="sbar"><span>9:41</span><span>●●●</span></div>
+    <div class="det-hero">
+      <span class="back" style="color:rgba(255,255,255,.7);" onclick="go('s010')">← Historial</span>
+      <div style="display:flex;align-items:center;gap:11px;margin-top:10px;">
+        <div style="width:46px;height:46px;border-radius:50%;background:var(--gl);display:flex;align-items:center;justify-content:center;font-size:20px;border:2px solid var(--ga);" id="d15emoji">👩‍🏫</div>
+        <div>
+          <div style="font-family:'DM Serif Display',serif;font-size:1rem;color:white;" id="d15name">Laura Gómez Ríos</div>
+          <div style="font-size:9.5px;color:rgba(255,255,255,.65);" id="d15subject">Programación</div>
+        </div>
+        <div style="margin-left:auto;" id="d15badge"></div>
+      </div>
+    </div>
+    <div class="sc" style="background:var(--sbg);">
+      <div style="height:7px;"></div>
+      <div class="ir"><span class="irl">Fecha</span><span class="irv" id="d15date">—</span></div>
+      <div class="ir"><span class="irl">Hora</span><span class="irv" id="d15time">—</span></div>
+      <div class="ir"><span class="irl">Duración</span><span class="irv">2 horas</span></div>
+      <div class="ir"><span class="irl">Modalidad</span><span class="irv" id="d15mode">Virtual</span></div>
+      <div class="ir"><span class="irl">Total pagado</span><span class="irv" style="color:var(--g);font-weight:700;" id="d15total">$50.000</span></div>
+      <div style="height:7px;"></div>
+      <div style="padding:13px;" id="d15actions"></div>
+    </div>
+  </div>
+
+</div><!-- /phone -->
+
+<script>
+/* ══════════════════════════════════
+   DATA
+══════════════════════════════════ */
+const TUTORS = [
+  { id:1, emoji:'👩‍🏫', name:'Laura Gómez Ríos', career:'Ing. de Sistemas', uni:'UNIANDES', cat:'Programación', tags:['Programación','Algoritmos','BD','POO'], rating:4.9, reviews:34, price:25000, avail:true, desc:'Tutora con más de 3 años de experiencia en programación y estructuras de datos. Clases personalizadas y material de apoyo incluido.', schedule:['Lunes 8:00 AM','Martes 2:00 PM','Miércoles 8:00 AM','Viernes 4:00 PM'] },
+  { id:2, emoji:'👨‍💻', name:'Carlos Mendoza', career:'Matemáticas', uni:'UN Manizales', cat:'Matemáticas', tags:['Cálculo','Álgebra','Estadística'], rating:4.6, reviews:21, price:20000, avail:true, desc:'Ingeniero matemático con experiencia en cálculo diferencial, álgebra lineal y probabilidad. Enfoque en ejercicios prácticos y exámenes.', schedule:['Lunes 10:00 AM','Jueves 3:00 PM','Sábado 9:00 AM'] },
+  { id:3, emoji:'👩‍🔬', name:'Ana Sofía Vargas', career:'Química', uni:'Univ. del Quindío', cat:'Ciencias', tags:['Química Org.','Fisicoquímica','Laboratorio'], rating:5.0, reviews:12, price:22000, avail:true, desc:'Química industrial con maestría en fisicoquímica. Clases de apoyo para laboratorios universitarios y preparación de parciales.', schedule:['Martes 8:00 AM','Viernes 10:00 AM','Sábado 8:00 AM'] },
+  { id:4, emoji:'👨‍🎓', name:'Felipe Torres', career:'Física', uni:'Univ. del Quindío', cat:'Ciencias', tags:['Física I','Termodinámica','Mecánica'], rating:4.7, reviews:8, price:18000, avail:false, desc:'Físico con experiencia docente en termodinámica y mecánica clásica. Ideal para estudiantes de ingeniería y ciencias básicas.', schedule:['Miércoles 4:00 PM','Viernes 2:00 PM'] },
+  { id:5, emoji:'👩‍💼', name:'Valentina Cruz', career:'Inglés Avanzado', uni:'Univ. Externado', cat:'Idiomas', tags:['Inglés','TOEFL','Conversación'], rating:4.8, reviews:29, price:30000, avail:true, desc:'Filóloga y traductora bilingüe. Preparación para TOEFL, IELTS y exámenes de suficiencia. Clases conversacionales y de gramática.', schedule:['Lunes 7:00 AM','Miércoles 6:00 PM','Sábado 10:00 AM'] },
+  { id:6, emoji:'👨‍🏫', name:'Diego Ramírez', career:'Circuitos Eléctricos', uni:'UTP Pereira', cat:'Ingeniería', tags:['Circuitos','Electrónica','Arduino'], rating:4.5, reviews:17, price:23000, avail:true, desc:'Ingeniero electrónico especializado en sistemas embebidos y electrónica analógica. Clases con laboratorio virtual incluido.', schedule:['Martes 5:00 PM','Jueves 8:00 AM','Sábado 2:00 PM'] },
+  { id:7, emoji:'👩‍🎨', name:'Camila Herrera', career:'Diseño Gráfico', uni:'Bellas Artes', cat:'Arte', tags:['Illustrator','Figma','Branding'], rating:4.9, reviews:11, price:28000, avail:true, desc:'Diseñadora gráfica con 5 años en agencias de publicidad. Enseña herramientas de diseño digital, UI/UX básico y branding.', schedule:['Lunes 3:00 PM','Miércoles 3:00 PM','Viernes 8:00 AM'] },
+  { id:8, emoji:'👨‍🔬', name:'Sebastián Mora', career:'Biología Molecular', uni:'Univ. Nacional', cat:'Ciencias', tags:['Genética','Bioquímica','Microbiología'], rating:4.4, reviews:6, price:19000, avail:false, desc:'Biólogo molecular con énfasis en genética y microbiología. Clases de apoyo para estudiantes de biología y medicina básica.', schedule:['Jueves 10:00 AM','Sábado 1:00 PM'] },
+  { id:9, emoji:'👩‍💻', name:'Natalia Pardo', career:'Desarrollo Web', uni:'EAFIT', cat:'Programación', tags:['HTML/CSS','JavaScript','React'], rating:4.8, reviews:22, price:27000, avail:true, desc:'Desarrolladora full-stack con experiencia en proyectos reales. Enseña desde fundamentos de HTML hasta React y despliegue en la nube.', schedule:['Lunes 6:00 PM','Miércoles 7:00 PM','Sábado 9:00 AM'] },
+  { id:10, emoji:'👨‍🎓', name:'Andrés Castaño', career:'Contabilidad', uni:'Univ. del Quindío', cat:'Matemáticas', tags:['Contabilidad','Finanzas','Excel'], rating:4.6, reviews:14, price:17000, avail:true, desc:'Contador público con énfasis en finanzas empresariales. Clases de contabilidad básica, costos y manejo de Excel financiero.', schedule:['Martes 4:00 PM','Jueves 6:00 PM','Viernes 9:00 AM'] },
+  { id:11, emoji:'👩‍🏫', name:'Marcela Orozco', career:'Estadística', uni:'Univ. de Caldas', cat:'Matemáticas', tags:['Estadística','R','SPSS'], rating:4.7, reviews:19, price:21000, avail:true, desc:'Estadística con experiencia en análisis de datos con R y SPSS. Apoyo en trabajos de grado y análisis descriptivo e inferencial.', schedule:['Lunes 9:00 AM','Miércoles 9:00 AM','Viernes 3:00 PM'] },
+  { id:12, emoji:'👨‍💼', name:'Julián Salazar', career:'Administración', uni:'Univ. del Quindío', cat:'Arte', tags:['Emprendimiento','MKT','Finanzas'], rating:4.3, reviews:9, price:16000, avail:true, desc:'Administrador de empresas con enfoque en emprendimiento y mercadeo digital. Clases dinámicas con casos empresariales reales.', schedule:['Martes 6:00 PM','Jueves 5:00 PM','Sábado 11:00 AM'] },
+];
+
+const HISTORY = [
+  { id:1, tutorId:1, subject:'Programación I', date:'Lun 14 Abr, 2025', time:'8:00 AM – 10:00 AM', status:'Completada', total:'$50.000', mode:'Virtual', rated:true },
+  { id:2, tutorId:2, subject:'Cálculo Diferencial', date:'Vie 4 Abr, 2025', time:'2:00 PM – 4:00 PM', status:'Completada', total:'$40.000', mode:'Presencial', rated:false },
+  { id:3, tutorId:4, subject:'Física I', date:'Mié 26 Mar, 2025', time:'4:00 PM – 6:00 PM', status:'Cancelada', total:'$0', mode:'Virtual', rated:false },
+  { id:4, tutorId:3, subject:'Química Orgánica', date:'Lun 17 Mar, 2025', time:'8:00 AM – 10:00 AM', status:'Completada', total:'$44.000', mode:'Virtual', rated:true },
+  { id:5, tutorId:5, subject:'Inglés TOEFL', date:'Vie 7 Mar, 2025', time:'7:00 AM – 9:00 AM', status:'Completada', total:'$60.000', mode:'Virtual', rated:true },
+  { id:6, tutorId:9, subject:'JavaScript Básico', date:'Mié 19 Feb, 2025', time:'6:00 PM – 8:00 PM', status:'Completada', total:'$54.000', mode:'Virtual', rated:false },
+  { id:7, tutorId:6, subject:'Circuitos Eléctricos', date:'Lun 10 Feb, 2025', time:'5:00 PM – 7:00 PM', status:'Pendiente', total:'$46.000', mode:'Presencial', rated:false },
+];
+
+/* ══ STATE ══ */
+let currentScreen = 's001';
+let currentCategory = 'Todos';
+let currentHistFilter = 'Todas';
+let currentTutorId = 1;
+let currentHistId = 1;
+let favorites = new Set([1, 3]);
+let selectedScheduleIdx = 0;
+let profile = { nombre:'María Pérez', correo:'mperez@uniquindio.edu.co', carrera:'Ing. de Sistemas', programa:'Pregrado', bio:'', avatar:'👤' };
+const AVATARS = ['👤','👩','🧑','👨','👩‍🎓','👨‍🎓'];
+let avatarIdx = 0;
+const DAYS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+
+/* ══ NAVIGATION ══ */
+function go(id) {
+  if (id === currentScreen) return;
+  const prev = document.getElementById(currentScreen);
+  const next = document.getElementById(id);
+  prev.classList.remove('active');
+  prev.classList.add('out');
+  setTimeout(() => prev.classList.remove('out'), 300);
+  next.classList.add('active');
+  const sc = next.querySelector('.sc, .abod');
+  if (sc) sc.scrollTop = 0;
+  document.querySelectorAll('.smb').forEach(b => b.classList.toggle('cur', b.dataset.s === id));
+  currentScreen = id;
+
+  // On enter hooks
+  if (id === 's004') renderTutors();
+  if (id === 's010') renderHistory();
+  if (id === 's011') renderFavorites();
+  if (id === 's005') refreshProfile();
+  if (id === 's014') populateEditForm();
+}
+
+/* ══ TOAST ══ */
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ══ TUTOR LIST ══ */
+function renderTutors() {
+  const q = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+  const cat = currentCategory;
+  let list = TUTORS.filter(t => {
+    const matchCat = cat === 'Todos' || t.cat === cat;
+    const matchQ = !q || t.name.toLowerCase().includes(q) || t.career.toLowerCase().includes(q)
+      || t.tags.some(g => g.toLowerCase().includes(q)) || t.uni.toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+  const el = document.getElementById('tutorList');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="eico">🔍</div><p>No encontramos tutores para <strong>"${q || cat}"</strong>.<br>Intenta con otra búsqueda.</p></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="stit" style="padding-top:4px;">
+    ${q ? `Resultados para "${q}"` : (cat === 'Todos' ? 'Tutores destacados' : cat)}
+    <span style="color:var(--gg);font-size:9px;font-weight:400;margin-left:4px;">(${list.length})</span>
+  </div>` + list.map(t => `
+    <div class="tr" onclick="openTutor(${t.id})">
+      <div class="tav">${t.emoji}</div>
+      <div class="tin">
+        <div class="tnm">${t.name}</div>
+        <div class="tca">${t.career} · ${t.uni}</div>
+        <div class="tme">
+          <span class="stars">${starsStr(t.rating)}</span>
+          <span class="rtext">${t.rating} (${t.reviews})</span>
+          ${t.avail ? '<span class="badge">Disponible</span>' : '<span class="badge bdg-busy">Ocupado</span>'}
+        </div>
+      </div>
+      <span onclick="event.stopPropagation();toggleFav(${t.id},this)" style="font-size:15px;cursor:pointer;transition:transform .15s;flex-shrink:0;">
+        ${favorites.has(t.id) ? '♥' : '♡'}
+      </span>
+    </div>`).join('');
+}
+
+function starsStr(r) {
+  const full = Math.floor(r);
+  const half = r - full >= 0.5;
+  return '★'.repeat(full) + (half ? '½' : '') + '☆'.repeat(5 - full - (half?1:0));
+}
+
+function filterTutors() {
+  const v = document.getElementById('searchInput').value;
+  document.getElementById('searchClear').style.display = v ? 'inline' : 'none';
+  renderTutors();
+}
+
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchClear').style.display = 'none';
+  renderTutors();
+}
+
+function setCategory(cat, el) {
+  currentCategory = cat;
+  document.querySelectorAll('#catChips .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderTutors();
+}
+
+/* ══ OPEN TUTOR ══ */
+function openTutor(id) {
+  const t = TUTORS.find(x => x.id === id);
+  if (!t) return;
+  currentTutorId = id;
+
+  document.getElementById('thEmoji').textContent = t.emoji;
+  document.getElementById('thName').textContent = t.name;
+  document.getElementById('thCareer').textContent = t.career + ' · ' + t.uni;
+  document.getElementById('thStars').textContent = starsStr(t.rating);
+  document.getElementById('thRating').textContent = t.rating + ' · ' + t.reviews + ' reseñas';
+  document.getElementById('thPrice').textContent = '$' + t.price.toLocaleString();
+  document.getElementById('thTags').innerHTML = t.tags.map(g => `<span class="tag">${g}</span>`).join('');
+  document.getElementById('thDesc').textContent = t.desc;
+  document.getElementById('thAvail').textContent = t.avail ? '✅ Disponible para nuevas asesorías' : '⏸ Agenda llena temporalmente';
+  document.getElementById('thPriceQA').textContent = '$' + t.price.toLocaleString() + ' COP por hora de tutoría.';
+  document.getElementById('thFav').textContent = favorites.has(id) ? '♥' : '♡';
+  document.getElementById('thFav').style.color = favorites.has(id) ? 'var(--ga)' : 'rgba(255,255,255,.6)';
+
+  // Update preguntar
+  document.getElementById('q8emoji').textContent = t.emoji;
+  document.getElementById('q8name').textContent = t.name;
+  document.getElementById('q8career').textContent = t.career;
+
+  // Update contratar
+  document.getElementById('c12emoji').textContent = t.emoji;
+  document.getElementById('c12name').textContent = t.name;
+  document.getElementById('c12price').textContent = t.career + ' · $' + t.price.toLocaleString() + '/hr';
+  renderSchedule(t);
+
+  go('s007');
+}
+
+function toggleFav(id, el) {
+  if (favorites.has(id)) {
+    favorites.delete(id);
+    el.textContent = '♡';
+    el.style.color = '';
+    toast('Eliminado de favoritos');
+  } else {
+    favorites.add(id);
+    el.textContent = '♥';
+    el.style.color = 'var(--gr)';
+    el.style.transform = 'scale(1.4)';
+    setTimeout(() => el.style.transform = '', 200);
+    toast('¡Guardado en favoritos!');
+  }
+}
+
+function toggleFavTutor() {
+  const id = currentTutorId;
+  const el = document.getElementById('thFav');
+  if (favorites.has(id)) {
+    favorites.delete(id);
+    el.textContent = '♡';
+    el.style.color = 'rgba(255,255,255,.6)';
+    toast('Eliminado de favoritos');
+  } else {
+    favorites.add(id);
+    el.textContent = '♥';
+    el.style.color = 'var(--ga)';
+    toast('¡Guardado en favoritos!');
+  }
+}
+
+/* ══ SCHEDULE ══ */
+function renderSchedule(tutor) {
+  selectedScheduleIdx = 0;
+  const el = document.getElementById('scheduleList');
+  el.innerHTML = tutor.schedule.map((s, i) => `
+    <div class="hi ${i===0?'sel':''}" id="sch${i}" onclick="selectSch(${i},'${s}')">
+      <div><div class="hid">${s.split(' ')[0]}</div><div class="hit">${s.split(' ').slice(1).join(' ')}</div></div>
+      <div class="hsel ${i===0?'':'empty'}" id="hsel${i}">${i===0?'✓':''}</div>
+    </div>`).join('');
+  updateSummary(tutor.schedule[0], tutor.price);
+}
+
+function selectSch(idx, label) {
+  const t = TUTORS.find(x => x.id === currentTutorId);
+  const n = t ? t.schedule.length : 0;
+  for (let i = 0; i < n; i++) {
+    document.getElementById('sch'+i)?.classList.remove('sel');
+    const hs = document.getElementById('hsel'+i);
+    if (hs) { hs.classList.add('empty'); hs.textContent = ''; }
+  }
+  document.getElementById('sch'+idx)?.classList.add('sel');
+  const sel = document.getElementById('hsel'+idx);
+  if (sel) { sel.classList.remove('empty'); sel.textContent = '✓'; }
+  selectedScheduleIdx = idx;
+  updateSummary(label, t?.price || 25000);
+}
+
+function updateSummary(label, price) {
+  document.getElementById('sesLabel').textContent = label;
+  document.getElementById('totalLabel').textContent = '$' + (price * 2).toLocaleString() + ' COP';
+}
+
+function confirmBooking() {
+  const t = TUTORS.find(x => x.id === currentTutorId);
+  const sch = t.schedule[selectedScheduleIdx];
+  document.getElementById('s13msg').innerHTML = `Tu asesoría con <strong>${t.name}</strong> ha sido confirmada para el <strong>${sch}</strong>.<br><br>Recibirás una confirmación en tu correo.`;
+  document.getElementById('s13detail').innerHTML = `
+    <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--gg);margin-bottom:3px;"><span>Tutor</span><span style="color:var(--gd);font-weight:500;">${t.name}</span></div>
+    <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--gg);margin-bottom:3px;"><span>Materia</span><span style="color:var(--gd);font-weight:500;">${t.tags[0]}</span></div>
+    <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--gg);margin-bottom:3px;"><span>Hora</span><span style="color:var(--gd);font-weight:500;">${sch} – (+2h)</span></div>
+    <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--gd);border-top:1px solid var(--gb);padding-top:5px;margin-top:4px;"><span>Total</span><span style="color:var(--g);">$${(t.price*2).toLocaleString()}</span></div>`;
+  go('s013');
+}
+
+/* ══ HISTORY ══ */
+function renderHistory() {
+  const q = (document.getElementById('histSearch')?.value || '').toLowerCase().trim();
+  const f = currentHistFilter;
+  let list = HISTORY.filter(h => {
+    const t = TUTORS.find(x => x.id === h.tutorId);
+    const matchF = f === 'Todas' || h.status === f;
+    const matchQ = !q || t?.name.toLowerCase().includes(q) || h.subject.toLowerCase().includes(q) || h.date.toLowerCase().includes(q);
+    return matchF && matchQ;
+  });
+  const el = document.getElementById('histList');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="eico">📭</div><p>No hay asesorías en esta categoría.</p></div>`;
+    return;
+  }
+  el.innerHTML = list.map(h => {
+    const t = TUTORS.find(x => x.id === h.tutorId);
+    const stCol = h.status === 'Completada' ? '' : h.status === 'Cancelada' ? 'background:#FFF3CD;color:#856404;' : 'background:#dbeafe;color:#1d4ed8;';
+    return `<div class="hc" onclick="openHistDetail(${h.id})">
+      <div class="hav">${t?.emoji || '👤'}</div>
+      <div class="hin">
+        <div class="hnm">${t?.name || 'Tutor'} · ${h.subject}</div>
+        <div class="hdt">${h.date} · ${h.time.split('–')[0].trim()}</div>
+        <div class="hst" style="${stCol}">${h.status}</div>
+      </div>
+      <div style="font-size:9.5px;color:var(--gg);">›</div>
+    </div>`;
+  }).join('') + '<div style="height:8px;"></div>';
+}
+
+function filterHistory() { renderHistory(); }
+
+function setHistFilter(f, el) {
+  currentHistFilter = f;
+  document.querySelectorAll('#histChips .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderHistory();
+}
+
+function openHistDetail(id) {
+  const h = HISTORY.find(x => x.id === id);
+  const t = TUTORS.find(x => x.id === h.tutorId);
+  currentHistId = id;
+  document.getElementById('d15emoji').textContent = t?.emoji || '👤';
+  document.getElementById('d15name').textContent = t?.name || 'Tutor';
+  document.getElementById('d15subject').textContent = h.subject;
+  document.getElementById('d15date').textContent = h.date;
+  document.getElementById('d15time').textContent = h.time;
+  document.getElementById('d15mode').textContent = h.mode;
+  document.getElementById('d15total').textContent = h.total;
+  const stCol = h.status === 'Completada' ? '' : h.status === 'Cancelada' ? 'background:#FFF3CD;color:#856404;' : 'background:#dbeafe;color:#1d4ed8;';
+  document.getElementById('d15badge').innerHTML = `<span class="hst" style="${stCol}">${h.status}</span>`;
+  let actions = '';
+  if (h.status === 'Completada') {
+    actions = `<button class="bp" onclick="openTutor(${h.tutorId});go('s012')">🔄 Reagendar</button>`;
+    if (!h.rated) actions += `<button class="ba" style="margin-top:8px;" onclick="toast('¡Gracias por tu reseña! ⭐');history[${id-1}].rated=true;go('s009')">⭐ Dejar reseña</button>`;
+  } else if (h.status === 'Cancelada') {
+    actions = `<button class="bp" onclick="openTutor(${h.tutorId});go('s012')">🔄 Reagendar</button>`;
+  } else if (h.status === 'Pendiente') {
+    actions = `<button class="bo" style="color:var(--gr);border-color:var(--gr);" onclick="cancelSesion(${h.id})">Cancelar asesoría</button>`;
+  }
+  document.getElementById('d15actions').innerHTML = actions;
+  go('s015');
+}
+
+function cancelSesion(id) {
+  const h = HISTORY.find(x => x.id === id);
+  if (h) { h.status = 'Cancelada'; toast('Asesoría cancelada'); go('s010'); }
+}
+
+/* ══ FAVORITES ══ */
+function renderFavorites() {
+  const el = document.getElementById('favList');
+  const favList = TUTORS.filter(t => favorites.has(t.id));
+  if (!favList.length) {
+    el.innerHTML = `<div class="empty-state"><div class="eico">💚</div><p>Aún no tienes tutores favoritos.<br>Toca el corazón en cualquier tutor.</p><div class="lt" style="margin-top:12px;" onclick="go('s004')">Explorar tutores →</div></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="stit" style="padding-top:9px;">${favList.length} tutor${favList.length!==1?'es':''} guardado${favList.length!==1?'s':''}</div>` +
+    favList.map(t => `
+    <div class="tr" onclick="openTutor(${t.id})">
+      <div class="tav">${t.emoji}</div>
+      <div class="tin">
+        <div class="tnm">${t.name}</div>
+        <div class="tca">${t.career} · ${t.uni}</div>
+        <div class="tme"><span class="stars">${starsStr(t.rating)}</span><span class="rtext">${t.rating}</span>${t.avail?'<span class="badge">Disponible</span>':''}</div>
+      </div>
+      <span onclick="event.stopPropagation();removeFav(${t.id},this)" style="font-size:16px;cursor:pointer;color:var(--gr);">♥</span>
+    </div>`).join('') + '<div style="height:8px;"></div>';
+}
+
+function removeFav(id, el) {
+  favorites.delete(id);
+  el.closest('.tr').style.opacity = '0';
+  el.closest('.tr').style.transform = 'translateX(20px)';
+  el.closest('.tr').style.transition = 'all .25s';
+  setTimeout(() => renderFavorites(), 250);
+  toast('Eliminado de favoritos');
+}
+
+/* ══ PROFILE ══ */
+function refreshProfile() {
+  document.getElementById('profName').textContent = profile.nombre;
+  document.getElementById('profProg').textContent = profile.carrera;
+  document.getElementById('profAvatar').textContent = profile.avatar;
+  document.getElementById('pNombre').textContent = profile.nombre;
+  document.getElementById('pCarrera').textContent = profile.carrera;
+  document.getElementById('pPrograma').textContent = profile.programa;
+  document.getElementById('pCorreo').textContent = profile.correo;
+}
+
+function populateEditForm() {
+  document.getElementById('editNombre').value = profile.nombre;
+  document.getElementById('editCorreo').value = profile.correo;
+  document.getElementById('editCarrera').value = profile.carrera;
+  document.getElementById('editPrograma').value = profile.programa;
+  document.getElementById('editBio').value = profile.bio;
+  document.getElementById('editAvatarPreview').textContent = profile.avatar;
+  avatarIdx = AVATARS.indexOf(profile.avatar);
+  if (avatarIdx < 0) avatarIdx = 0;
+}
+
+function cycleAvatar() {
+  avatarIdx = (avatarIdx + 1) % AVATARS.length;
+  document.getElementById('editAvatarPreview').textContent = AVATARS[avatarIdx];
+}
+
+function saveProfile() {
+  const nombre = document.getElementById('editNombre').value.trim();
+  const correo = document.getElementById('editCorreo').value.trim();
+  const carrera = document.getElementById('editCarrera').value;
+  const programa = document.getElementById('editPrograma').value;
+  const bio = document.getElementById('editBio').value.trim();
+  if (!nombre) { toast('⚠️ El nombre es obligatorio'); return; }
+  if (!correo) { toast('⚠️ El correo es obligatorio'); return; }
+  profile = { nombre, correo, carrera, programa, bio, avatar: AVATARS[avatarIdx] };
+  refreshProfile();
+  toast('✅ Perfil actualizado correctamente');
+  go('s005');
+}
+
+/* ══ SEND QUESTION ══ */
+function sendQuestion() {
+  const txt = document.getElementById('questionText').value.trim();
+  if (!txt) { toast('⚠️ Escribe tu pregunta primero'); return; }
+  const t = TUTORS.find(x => x.id === currentTutorId);
+  const el = document.getElementById('prevQuestions');
+  const newQ = document.createElement('div');
+  newQ.className = 'qab';
+  newQ.style.borderLeft = '3px solid var(--g)';
+  newQ.innerHTML = `<div class="qaq">🗣 ${txt}</div><div class="qaa" style="color:var(--gg);font-style:italic;">Esperando respuesta de ${t?.name || 'el tutor'}...</div>`;
+  el.insertBefore(newQ, el.firstChild);
+  document.getElementById('questionText').value = '';
+  toast('✉️ Pregunta enviada');
+}
+
+/* ══ WRITE REVIEW ══ */
+function showWriteReview() {
+  const t = TUTORS.find(x => x.id === currentTutorId);
+  const names = ['Tú', 'Estudiante'];
+  const el = document.getElementById('reviewsList');
+  const card = document.createElement('div');
+  card.className = 'rcard';
+  card.style.borderLeft = '3px solid var(--ga)';
+  card.innerHTML = `<div class="rh"><div class="rav">😊</div><div><div class="rnm">Tú</div><div class="rst">★★★★★</div></div></div><div class="rtx" style="color:var(--g);font-weight:500;">¡Gracias por tu reseña! Se publicará pronto.</div>`;
+  el.insertBefore(card, el.firstChild);
+  toast('⭐ Reseña enviada');
+}
+
+/* ══ CONFIG TOGGLE ══ */
+function toggleSwitch(id) {
+  const el = document.getElementById(id);
+  const isOn = el.classList.contains('on');
+  el.classList.toggle('on', !isOn);
+  el.classList.toggle('off', isOn);
+  toast(isOn ? 'Notificación desactivada' : 'Notificación activada');
+}
+
+/* ── INIT ── */
+renderTutors();
+</script>
+</body>
+</html>
